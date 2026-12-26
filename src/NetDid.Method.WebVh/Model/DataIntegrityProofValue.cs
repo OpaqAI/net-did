@@ -116,11 +116,11 @@ public sealed class DataIntegrityProofValue
     public string? RawJson { get; internal init; }
 
     /// <summary>
-    /// The proof members DataProofsDotnet models. It drops one whose value is JSON <c>null</c> before
-    /// it hashes the proof configuration (moisesja/dataproofs-dotnet#100), so a <c>null</c> could be
-    /// added to a signed proof without the key and the proof still verified, while a conforming
-    /// verifier rejects it. Data Integrity gives each a non-null type when present, so a <c>null</c>
-    /// is refused wherever NetDid reads a proof.
+    /// The proof members DataProofsDotnet models. Data Integrity gives each a non-null type when
+    /// present, so a <c>null</c> is refused wherever NetDid reads a proof, with the error that boundary
+    /// documents and before any signature work. Through 2.1.0, DataProofsDotnet dropped such a member
+    /// before it hashed the proof configuration (OpaqAI/dataproofs-dotnet#100), so a <c>null</c> could
+    /// be added to a signed proof without the key. 3.0.0 refuses it as well.
     /// </summary>
     private static readonly string[] DataProofsModeledMembers =
     [

@@ -8,7 +8,7 @@
          Re-add a pin only if a project takes a direct PackageReference. -->
     <PackageVersion Include="NetCrypto" Version="2.0.0" />
     <!-- Data Integrity proofs (did:webvh) -->
-    <PackageVersion Include="DataProofsDotnet.Core" Version="2.1.0" />
+    <PackageVersion Include="DataProofsDotnet.Core" Version="3.0.0" />
     <!-- Encoding -->
     <PackageVersion Include="NetCid" Version="1.7.0" />
     <PackageVersion Include="Testcontainers" Version="4.17.0" />

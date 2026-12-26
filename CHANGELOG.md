@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   through `Microsoft.IdentityModel.Tokens` 8.23.0. NuGet flags that version with a high-severity
   advisory ([GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg); restore warning
   NU1903). NetCrypto 2.0.0 depends on 10.0.16 directly, so NetDid's packages now resolve 10.0.16.
+  **Run on .NET runtime 10.0.16 or later:** the same advisory covers `System.Text.Json` in the 10.0.0
+  to 10.0.15 runtimes, where crafted JSON can consume excessive CPU. NetDid parses untrusted JSON with
+  the runtime's copy, so only updating the runtime fixes that part. Republish self-contained
+  applications.
 - **A `publicKeyJwk` could name different keys for NetDid and for other consumers.**
   Microsoft.IdentityModel's `JsonWebKey` reads JWK member names case-insensitively, and the last one
   wins. RFC 7517 compares names exactly and says unrecognized members "MUST be ignored", so a conforming
@@ -88,8 +92,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `MultikeyAttribute_UnknownCodec_IsDropped_KnownCodecIsKept`, the `PubAttribute_Name…` tests,
     `Update_PubAttributeTheResolverWouldNotPublish_ThrowsBeforeAnyRpc` and
     `Update_RemoveAttributes_RevokesAnOutOfGrammarAttribute`.
-- **A JSON `null` could be added to a did:webvh proof without the key.** DataProofsDotnet verifies a
-  re-serialization of its proof model, which drops a `null` member (moisesja/dataproofs-dotnet#100).
+- **A JSON `null` could be added to a did:webvh proof without the key.** Through 2.1.0, DataProofsDotnet
+  verified a re-serialization of its proof model, which drops a `null` member
+  (OpaqAI/dataproofs-dotnet#100).
   - So `"@context": null`, `"expires": null`, `"domain": null`, `"challenge": null`,
     `"nonce": null` or `"previousProof": null` could be inserted into a signed controller or witness
     proof, and NetDid still resolved the log.
@@ -105,7 +110,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     valid approval: a version that needs witnessing resolves `witnessValidationFailed`, and a
     historical resolution's later metadata stops before the first witnessed entry.
   - Extension members keep their `null` values, which the signature already covers.
-  - Pinned by `NullProofMemberTests`.
+  - DataProofsDotnet 3.0.0 (issue #166) hashes the proof as received and refuses these `null` values
+    itself, so NetDid's check is no longer the only one.
+  - Pinned by `NullProofMemberTests`, and by `Issue166DataProofs3Tests` for DataProofsDotnet's own check.
 - **One key had several DID strings in did:key and did:peer.** Resolution decoded any multibase base,
   so the same key encoded in base64url (`u`), base32 (`b`, `B`) or base36 (`k`, `K`) resolved as a
   different DID string. Code that compares DID strings (deny lists, caches, audit trails) could be
@@ -132,9 +139,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Dependency upgrades: NetCrypto 2.0.0, DataProofsDotnet.Core 2.1.0, NetCid 1.7.0** (issue #165). These raise
-  the minimum versions NetDid's packages declare. NetDid's own public API is unchanged, but it
-  exposes NetCrypto types (`ISigner`, `IRecoverableDigestSigner`, `KeyType`, `KeyPair`), and
+- **Dependency upgrades: NetCrypto 2.0.0, DataProofsDotnet.Core 3.0.0, NetCid 1.7.0** (issues #165 and
+  #166). These raise the minimum versions NetDid's packages declare. NetDid's own public API is
+  unchanged, but it exposes NetCrypto types (`ISigner`, `IRecoverableDigestSigner`, `KeyType`, `KeyPair`), and
   NetCrypto 2.0.0 is a major release that removes public types. **This is breaking for some
   consumers, so the next NetDid release should be a major version (5.0.0).**
   - **`NetCrypto` 1.9.1 → 2.0.0**
@@ -158,9 +165,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
       `NetDidKeyStoreSecretsResolver` and `KeyStoreEcdhKey` take `NetCrypto.IKeyStore` and fail to
       load. An application that uses them should stay on NetDid 4.x until a DidComm adapter built on
       `ICapableKeyStore` is released. `DidComm.Core` 1.5.1, `ZcapLd.Core` 6.0.1 and
-      `ZcapLd.AspNetCore` 6.0.1 load against NetCrypto 2.0.0. So does DataProofsDotnet.Core 2.1.0,
-      although it was compiled against NetCrypto 1.7.1: a metadata scan of its IL found every NetCrypto
-      type and member it references in 2.0.0, with the same signature.
+      `ZcapLd.AspNetCore` 6.0.1 load against NetCrypto 2.0.0.
     - **Resolution: EC JWK coordinates must be full width.**
       `DefaultVerificationMethodResolver.ResolveKeyAsync` now refuses an EC JWK whose `x` or `y` is not
       exactly the curve's coordinate width (RFC 7518 §6.2.1.2–3), as `ArgumentException`, the 4.1.0
@@ -190,19 +195,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
       registers `IBbsHolderBindingProvider`, `IBbsPseudonymCustody` and `IBbsHolderBindingCustody`. The
       two custody services resolve only once the application registers an `IBbsHolderStateStore`.
       They are factories, so `ValidateOnBuild` still passes.
-  - **`DataProofsDotnet.Core` 1.4.0 → 2.1.0**
-    ([release notes](https://github.com/moisesja/dataproofs-dotnet/blob/v2.1.0/CHANGELOG.md)).
-    2.0.0's breaking changes and its security fix (GHSA-6fxh-mc39-94vc) are in the RDFC and
-    bbs-2023 suites, which NetDid does not register. did:webvh uses only `eddsa-jcs-2022`, and its
-    signed bytes do not change. 2.1.0's JCS suites refuse three inputs: a secured document whose
-    `@context` is `null`; proof options that carry `@context` over a document without one; and
-    options whose `@context` belongs to a disposed `JsonDocument`. NetDid signs log entries and
-    witness proofs with none of them. A did:webvh log written by DataProofsDotnet 0.1.0-preview.1
-    still verifies (`DataProofsUpgradeCompatibilityTests`), and the DIF did:webvh test vectors replay
-    with the same results as on 4.1.0. **Update every DataProofsDotnet package together:** if you
-    reference `DataProofsDotnet.Legacy`, `.Jose`, `.Rdfc`, `.Cose` or
-    `.Extensions.DependencyInjection` directly, move it to 2.1.0 as well. Adopting the first
-    DataProofsDotnet release built against NetCrypto 2.0 is tracked in issue #166.
+  - **`DataProofsDotnet.Core` 1.4.0 → 3.0.0**
+    ([release notes](https://github.com/OpaqAI/dataproofs-dotnet/blob/v3.0.0/CHANGELOG.md), issue #166).
+    3.0.0 is the first release built on NetCrypto 2.0.0. did:webvh uses only `eddsa-jcs-2022`, and its
+    signed bytes do not change: a did:webvh log written by DataProofsDotnet 0.1.0-preview.1 still
+    verifies (`DataProofsUpgradeCompatibilityTests`), and the DIF did:webvh test vectors replay with
+    the same results as on 4.1.0. The security fix GHSA-6fxh-mc39-94vc and the other breaking changes
+    of 2.0.0 and 3.0.0 are in suites and packages NetDid does not use. These changes reach NetDid:
+    - **A did:webvh proof is refused when its `created` or `expires` ends with a newline
+      (`"2026-01-01T00:00:00Z\n"`) or pads the year with leading zeros (`"02026-01-01T00:00:00Z"`).**
+      4.1.0 accepted both when the signature covered them. The signer must issue the proof again.
+      - Controller proof: the entry is invalid. The DID resolves `invalidDidLog`, and Update and
+        Deactivate refuse the log. An earlier version still resolves, but its metadata no longer
+        reflects the invalid entry, so `deactivated` is missing if that entry deactivated the DID. If
+        the earlier version relied on a witness approval filed under the invalid entry, it resolves
+        `witnessValidationFailed`.
+      - Witness proof: it is not an approval, so a version that needs it resolves
+        `witnessValidationFailed`.
+      - NetDid never signed a proof with these forms. It publishes the witness proofs you supply
+        (`WitnessProofs`, `CurrentWitnessContent`) without verifying them, so verify those first.
+      - Pinned by `Issue166DataProofs3Tests`.
+    - `PublicKeyMaterial.FromMultikey` now validates EC and BLS12-381 points. NetDid accepts only
+      Ed25519 keys in `updateKeys` and witness ids, so its results do not change.
+    - A `null` in a modeled proof member is refused by DataProofsDotnet too (see Security, "A JSON
+      `null` could be added to a did:webvh proof without the key"). NetDid's own check runs first, so
+      its errors are the same.
+    - Since 2.1.0, the JCS suites refuse to sign a document whose `@context` is `null`, proof options
+      that carry `@context` over a document without one, and options whose `@context` belongs to a
+      disposed `JsonDocument`. NetDid signs only log entries, with none of them.
+    - **Update every DataProofsDotnet package together:** if you reference `DataProofsDotnet.Legacy`,
+      `.Jose`, `.Rdfc`, `.Cose` or `.Extensions.DependencyInjection` directly, move it to 3.0.0 as well.
   - **`NetCid` 1.6.0 → 1.7.0**
     ([release notes](https://github.com/OpaqAI/net-cid/blob/v1.7.0/CHANGELOG.md)). It adds API and
     fixes trimming and native AOT. `JcsCanonicalizer` now canonicalizes a `JsonValue` that wraps a

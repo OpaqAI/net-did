@@ -7,13 +7,14 @@ using NetDid.Method.WebVh;
 namespace NetDid.Method.WebVh.Tests;
 
 /// <summary>
-/// DataProofsDotnet verifies a re-serialization of its proof model, which drops a <c>null</c>
-/// member (moisesja/dataproofs-dotnet#100), so a JSON <c>null</c> could be added to any modeled
-/// proof member without the key and the proof still verified. A conforming eddsa-jcs-2022 verifier
-/// hashes the proof as received and rejects it. NetDid republished such proofs verbatim on Update,
-/// so anyone able to alter a served did.jsonl could make the next published log unresolvable
-/// elsewhere. Data Integrity gives each of these members a non-null type, so NetDid now refuses a
-/// <c>null</c> at its parse boundary, for log-entry proofs and witness proofs.
+/// Through 2.1.0, DataProofsDotnet verified a re-serialization of its proof model, which drops a
+/// <c>null</c> member (OpaqAI/dataproofs-dotnet#100), so a JSON <c>null</c> could be added to any
+/// modeled proof member without the key and the proof still verified. A conforming eddsa-jcs-2022
+/// verifier hashes the proof as received and rejects it. NetDid republished such proofs verbatim on
+/// Update, so anyone able to alter a served did.jsonl could make the next published log unresolvable
+/// elsewhere. Data Integrity gives each of these members a non-null type, so NetDid refuses a
+/// <c>null</c> at its parse boundary, for log-entry proofs and witness proofs. DataProofsDotnet 3.0.0
+/// refuses it too, which <see cref="Issue166DataProofs3Tests"/> pins.
 /// </summary>
 public class NullProofMemberTests
 {
@@ -61,13 +62,20 @@ public class NullProofMemberTests
         resolved.ResolutionMetadata.Error.Should().Be("invalidDidLog");
     }
 
+    public static MatrixTheoryData<bool, string> WritesAndMembers
+        => new([false, true], [.. OptionalModeledMembers.Select(row => row.Data)]);
+
+    /// <summary>
+    /// Pins NetDid's own check for every member. Since DataProofsDotnet 3.0.0 the pipeline refuses
+    /// these nulls too, so the resolution error alone no longer shows which check ran.
+    /// </summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task UpdateOrDeactivate_LogWithNullProofMember_ThrowsAndRepublishesNothing(bool deactivate)
+    [MemberData(nameof(WritesAndMembers))]
+    public async Task UpdateOrDeactivate_LogWithNullProofMember_ThrowsAndRepublishesNothing(
+        bool deactivate, string member)
     {
         var (method, _, did, log, signer) = await CreateAsync();
-        var injected = Encoding.UTF8.GetBytes(InjectNullIntoLog(log, "@context"));
+        var injected = Encoding.UTF8.GetBytes(InjectNullIntoLog(log, member));
 
         Func<Task> act = deactivate
             ? () => method.DeactivateAsync(did, new DidWebVhDeactivateOptions { CurrentLogContent = injected, SigningKey = signer })
@@ -75,7 +83,37 @@ public class NullProofMemberTests
 
         // A malformed proof in CurrentLogContent is FormatException, the parse-boundary contract
         // Update and Deactivate already have (issue #101), so nothing is signed or republished.
-        await act.Should().ThrowAsync<FormatException>().WithMessage("*'@context' must not be null*");
+        await act.Should().ThrowAsync<FormatException>().WithMessage($"*'{member}' must not be null*");
+    }
+
+    /// <summary>The same for a supplied witness file, which NetDid would otherwise republish.</summary>
+    [Theory]
+    [MemberData(nameof(WritesAndMembers))]
+    public async Task UpdateOrDeactivate_WitnessContentWithNullProofMember_Throws(bool deactivate, string member)
+    {
+        var witness = File.ReadAllText(FixturePath("issue135-witness-threshold-ts-did-witness.json"));
+        var file = JsonNode.Parse(witness)!.AsArray();
+        file[0]!["proof"]![0]!.AsObject()[member] = null;
+
+        (await Record.ExceptionAsync(() => WriteAsync(witness))).Should().BeNull("the untouched file is the control");
+        (await Record.ExceptionAsync(() => WriteAsync(file.ToJsonString()))).Should().BeOfType<ArgumentException>()
+            .Which.ParamName.Should().Be("CurrentWitnessContent");
+
+        async Task WriteAsync(string witnessContent)
+        {
+            var (method, _, did, log, signer) = await CreateAsync();
+            var (logBytes, witnessBytes) = (Encoding.UTF8.GetBytes(log), Encoding.UTF8.GetBytes(witnessContent));
+            if (deactivate)
+                await method.DeactivateAsync(did, new DidWebVhDeactivateOptions
+                {
+                    CurrentLogContent = logBytes, CurrentWitnessContent = witnessBytes, SigningKey = signer
+                });
+            else
+                await method.UpdateAsync(did, new DidWebVhUpdateOptions
+                {
+                    CurrentLogContent = logBytes, CurrentWitnessContent = witnessBytes, SigningKey = signer
+                });
+        }
     }
 
     [Theory]
