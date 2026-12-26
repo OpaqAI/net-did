@@ -11,9 +11,13 @@
 - A verify gate that builds with `--no-restore` never sees NuGet audit warnings (NU19xx). For a dependency
   change, run `dotnet restore --force` on both the base and the branch and read the warnings: `main` resolved
   `Microsoft.Bcl.Cryptography` 10.0.2 (high-severity advisory) transitively, and the bump fixed it without anyone
-  noticing. Before writing "update the family together", scan the owner's own published sibling packages against
-  the new dependency: `DidComm.Adapters.NetDid` 1.5.1 has an open-ended NetDid range and fails to load against
-  NetCrypto 2.0. (NetCrypto 2.0 upgrade review.)
+  noticing. (NetCrypto 2.0 upgrade review.)
+
+- Do not track or scan sibling packages (DidComm, ZcapLd, Credentials and other consumers of NetDid or of its
+  dependencies) as part of NetDid work. The user: "you are not responsible for tracking sibling packages. Only
+  report upstream issues." When adopting a dependency release, check what NetDid itself uses, and report a defect
+  found in the dependency (NetCid, NetCrypto, DataProofsDotnet). This replaces the earlier rule to scan published
+  siblings against a new dependency. (Issue #166.)
 
 - When replacing a wall-clock deadline in a test with a controllable clock, start the operation, wait for the
   checkpoint the test names, assert the run is still pending, then deliver the deadline from the test. Delivering

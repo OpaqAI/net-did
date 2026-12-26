@@ -7,13 +7,14 @@ using NetDid.Method.WebVh;
 namespace NetDid.Method.WebVh.Tests;
 
 /// <summary>
-/// DataProofsDotnet verifies a re-serialization of its proof model, which drops a <c>null</c>
-/// member (moisesja/dataproofs-dotnet#100), so a JSON <c>null</c> could be added to any modeled
-/// proof member without the key and the proof still verified. A conforming eddsa-jcs-2022 verifier
-/// hashes the proof as received and rejects it. NetDid republished such proofs verbatim on Update,
-/// so anyone able to alter a served did.jsonl could make the next published log unresolvable
-/// elsewhere. Data Integrity gives each of these members a non-null type, so NetDid now refuses a
-/// <c>null</c> at its parse boundary, for log-entry proofs and witness proofs.
+/// Through 2.1.0, DataProofsDotnet verified a re-serialization of its proof model, which drops a
+/// <c>null</c> member (OpaqAI/dataproofs-dotnet#100), so a JSON <c>null</c> could be added to any
+/// modeled proof member without the key and the proof still verified. A conforming eddsa-jcs-2022
+/// verifier hashes the proof as received and rejects it. NetDid republished such proofs verbatim on
+/// Update, so anyone able to alter a served did.jsonl could make the next published log unresolvable
+/// elsewhere. Data Integrity gives each of these members a non-null type, so NetDid refuses a
+/// <c>null</c> at its parse boundary, for log-entry proofs and witness proofs. DataProofsDotnet 3.0.0
+/// refuses it too, which <see cref="Issue166DataProofs3Tests"/> pins.
 /// </summary>
 public class NullProofMemberTests
 {
