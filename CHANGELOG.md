@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-26
+
+**Upgrading from 4.0.0?** Read the 4.1.0 section too. 4.1.0 was tagged but never published to NuGet, so
+5.0.0 is the first package release that contains its changes.
+
 ### Security
 
 - **`Microsoft.Bcl.Cryptography` no longer resolves to 10.0.2.** NetDid 4.1.0 pulled it in at 10.0.2
@@ -143,7 +148,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   #166). These raise the minimum versions NetDid's packages declare. NetDid's own public API is
   unchanged, but it exposes NetCrypto types (`ISigner`, `IRecoverableDigestSigner`, `KeyType`, `KeyPair`), and
   NetCrypto 2.0.0 is a major release that removes public types. **This is breaking for some
-  consumers, so the next NetDid release should be a major version (5.0.0).**
+  consumers, so this release is a major version.**
   - **`NetCrypto` 1.9.1 → 2.0.0**
     ([release notes](https://github.com/OpaqAI/crypto-dotnet/blob/v2.0.0/CHANGELOG.md)).
     - **The alias-only key-store layer is removed:** `IKeyStore`, `InMemoryKeyStore` and
@@ -311,6 +316,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the maintainer's approval.
 
 ## [4.1.0] - 2026-12-04
+
+Tagged but never published to NuGet. Its changes ship in 5.0.0.
 
 ### Security
 
