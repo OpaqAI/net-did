@@ -1,12 +1,25 @@
 name: Publish to NuGet
 
+# Needs a Trusted Publishing policy on nuget.org, so that no API key is stored in this repository:
+#   package owner OpaqAI, repository owner OpaqAI, repository net-did, workflow publish.yml,
+#   environment Nuget.
+# The policy covers only packages that its package owner owns.
 on:
   push:
     tags: ['v*']
 
+permissions:
+  contents: read
+
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # The Nuget environment has a required reviewer, so no step below runs until the release is
+    # approved. That rule is in the repository settings, not in this file.
+    environment: Nuget
+    permissions:
+      contents: read
+      id-token: write # lets the NuGet login step request a GitHub OIDC token
 
     steps:
       - uses: actions/checkout@v4
@@ -32,5 +45,12 @@ jobs:
       - name: Pack
         run: dotnet pack --no-build --configuration Release -p:Version=${{ steps.version.outputs.VERSION }} --output ./nupkgs
 
+      # The key lasts about an hour, so request it only when the packages are ready.
+      - name: NuGet login
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: moisesja # nuget.org profile that created the policy, not a GitHub account
+
       - name: Push to NuGet
-        run: dotnet nuget push ./nupkgs/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate
+        run: dotnet nuget push ./nupkgs/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --skip-duplicate

@@ -301,6 +301,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   never implemented. Its source tree no longer lists crypto interfaces and an `Encoding/` folder that
   moved to NetCrypto and NetCid in 2.0.0. The README's per-project test counts are current again.
   Links to NetCrypto point to `github.com/OpaqAI/crypto-dotnet`.
+- **The repository moved to [`OpaqAI/net-did`](https://github.com/OpaqAI/net-did)** on 2026-12-26. Package
+  IDs, namespaces and the license are unchanged. The packages' project and repository links now name the
+  new address. Old repository, pull request, commit and file links redirect, and so do git remotes, but
+  **links to `github.com/moisesja/net-did/issues/…` return 404**: replace `moisesja` with `OpaqAI`. The
+  clone command in CONTRIBUTING.md and the address in the PRD named a repository that did not exist
+  (`moisesja/netdid`); both are corrected.
+- Releases are published with NuGet Trusted Publishing instead of a stored API key, and each one waits for
+  the maintainer's approval.
 
 ## [4.1.0] - 2026-12-04
 
@@ -311,7 +319,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   identity keys and proof points, incorrect disclosed-message index binding, and unbounded
   work in proof verification. The upgrade also isolates and wipes provider-facing private-key
   buffers and includes the 1.9.1 fix for the BBS signing stack-exhaustion regression in 1.9.0.
-  [NetCrypto release notes](https://github.com/moisesja/crypto-dotnet/blob/v1.9.1/CHANGELOG.md)
+  [NetCrypto release notes](https://github.com/OpaqAI/crypto-dotnet/blob/v1.9.1/CHANGELOG.md)
 
 - **Resolved public-key validation** (issue #152). `DefaultVerificationMethodResolver.ResolveKeyAsync`
   checks decoded Multikey and JWK lengths before returning key bytes and validates SEC1 and

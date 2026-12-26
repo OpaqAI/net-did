@@ -12,8 +12,8 @@ Thank you for your interest in contributing to NetDid. This guide covers everyth
 
 ```bash
 # Clone the repository
-git clone https://github.com/moisesja/netdid.git
-cd netdid
+git clone https://github.com/OpaqAI/net-did.git
+cd net-did
 
 # Build
 dotnet build

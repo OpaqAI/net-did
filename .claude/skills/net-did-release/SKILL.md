@@ -11,6 +11,9 @@ Mechanical and high-cost-of-error — follow exactly. Version bumps live ONLY he
 - On `main`, clean tree, all feature PRs for this release already merged.
 - `git fetch --tags`; note the latest `vX.Y.Z` tag and current `<NetDidVersion>` in `Directory.Build.props`.
 - Confirm `CHANGELOG.md` `[Unreleased]` holds the entries to ship.
+- Publishing uses NuGet **Trusted Publishing**; no API key is stored. Before the first release from `OpaqAI/net-did`, ask the user to confirm on nuget.org (it can't be checked from here) that a policy exists for package owner `OpaqAI`, repository `OpaqAI/net-did`, workflow `publish.yml`, environment `Nuget`. Check that `OpaqAI` owns all 6 packages: a policy covers only packages its owner owns.
+- Confirm the release approval is still in place. This should print `["moisesja"]` and `false`:
+  `gh api repos/OpaqAI/net-did/environments/Nuget --jq '[.protection_rules[].reviewers[]?.reviewer.login], .can_admins_bypass'`
 
 ## 2. Semver decision
 - **Major** — any breaking public-API change OR breaking wire-format/spec change (e.g. did:webvh #93/#95 changed every identifier ⇒ these were breaking; historically shipped as minors only because did:webvh had no production deployment — document that explicitly if you do the same).
@@ -45,7 +48,8 @@ git push origin vX.Y.Z
 ```
 - The tag push triggers `.github/workflows/publish.yml`, which builds/tests/packs and `dotnet nuget push`es all packages with `-p:Version=X.Y.Z --skip-duplicate`.
 - **Packages shipped (6):** `NetDid.Core`, `NetDid.Method.Key`, `NetDid.Method.Peer`, `NetDid.Method.WebVh`, `NetDid.Method.Ethr`, `NetDid.Extensions.DependencyInjection`.
-- Watch the workflow to completion (`gh run watch`).
+- **The run waits for approval** in the `Nuget` environment before any step starts. The user approves it on the run page; never approve it yourself. Give them the run URL.
+- After approval, watch the workflow to completion (`gh run watch`). Read the result: 4.1.0 was tagged but never reached NuGet, because the push step failed.
 
 ## 8. Confirm
 - Verify each package is queryable at the expected version on the NuGet API
