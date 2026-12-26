@@ -6,7 +6,7 @@
 **Date**: March 2026
 **License**: Apache 2.0
 **Target Runtime**: .NET 10
-**Repository**: github.com/moisesja/netdid
+**Repository**: github.com/OpaqAI/net-did
 **Status**: Implementation-Ready Specification
 
 ---

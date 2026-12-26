@@ -1185,4 +1185,4 @@ See [SECURITY.md](SECURITY.md) for the security policy and how to report vulnera
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE).
+Licensed under the [Apache License 2.0](LICENSE). NetDid is sponsored by [OpaqAI](https://github.com/OpaqAI).

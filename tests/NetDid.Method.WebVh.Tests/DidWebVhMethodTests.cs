@@ -2205,7 +2205,7 @@ public class DidWebVhMethodTests
     // ================================================================
     // ISSUE 82 — Update/Deactivate must bind their inputs to the target
     // DID, and DidUpdateResult must expose authorization-change evidence.
-    // https://github.com/moisesja/net-did/issues/82
+    // https://github.com/OpaqAI/net-did/issues/82
     // ================================================================
 
     /// <summary>Creates a fresh did:webvh DID and returns (did, log bytes-as-string, its update signer).</summary>
