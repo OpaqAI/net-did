@@ -27,3 +27,7 @@ input that 4.x accepted (non-`z` multibase keys, EC JWK coordinates that are not
 - Five samples exit 0.
 - Six `.nupkg` and six `.snupkg` at 5.0.0; the links name `OpaqAI/net-did`, and the packages require each other at 5.0.0.
 - The did:webvh and dependency-injection samples, built against the packed files instead of the source, both exit 0.
+- Opt-in real-EVM suite (`NETDID_ETHR_INTEGRATION=1`, Anvil v1.7.1) on `623a0e8`: 18 of 18 passed, none skipped. PR #167
+  changed did:ethr writes, and no run was recorded for it. The first attempt failed because `ghcr.io` answered `denied` to
+  the login saved on this machine. The image is public: pulling it with a Docker config that skips the macOS keychain
+  worked.
