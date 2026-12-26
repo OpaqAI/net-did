@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   through `Microsoft.IdentityModel.Tokens` 8.23.0. NuGet flags that version with a high-severity
   advisory ([GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg); restore warning
   NU1903). NetCrypto 2.0.0 depends on 10.0.16 directly, so NetDid's packages now resolve 10.0.16.
+  **Run on .NET runtime 10.0.16 or later:** the same advisory covers `System.Text.Json` in the 10.0.0
+  to 10.0.15 runtimes, where crafted JSON can consume excessive CPU. NetDid parses untrusted JSON with
+  the runtime's copy, so only updating the runtime fixes that part. Republish self-contained
+  applications.
 - **A `publicKeyJwk` could name different keys for NetDid and for other consumers.**
   Microsoft.IdentityModel's `JsonWebKey` reads JWK member names case-insensitively, and the last one
   wins. RFC 7517 compares names exactly and says unrecognized members "MUST be ignored", so a conforming
@@ -196,22 +200,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     3.0.0 is the first release built on NetCrypto 2.0.0. did:webvh uses only `eddsa-jcs-2022`, and its
     signed bytes do not change: a did:webvh log written by DataProofsDotnet 0.1.0-preview.1 still
     verifies (`DataProofsUpgradeCompatibilityTests`), and the DIF did:webvh test vectors replay with
-    the same results as on 4.1.0. The breaking changes of 2.0.0 and 3.0.0, and the security fix
-    GHSA-6fxh-mc39-94vc, are in suites and packages NetDid does not use, apart from these:
-    - **did:webvh resolution refuses a proof whose `created` or `expires` is not a strict
-      `dateTimeStamp`:** a four-digit ASCII year, an explicit timezone, and nothing before or after.
-      4.1.0 accepted a validly signed proof with a trailing newline (`"2026-01-01T00:00:00Z\n"`) or a
-      five-digit year (`"02026-01-01T00:00:00Z"`). A controller proof with one now resolves
-      `invalidDidLog`, and Update and Deactivate refuse the log. A witness proof with one no longer
-      counts as an approval, so a version that needs it resolves `witnessValidationFailed`. NetDid
-      never wrote these forms. The signer must issue the proof again. Pinned by
-      `Issue166DataProofs3Tests`.
+    the same results as on 4.1.0. The security fix GHSA-6fxh-mc39-94vc and the other breaking changes
+    of 2.0.0 and 3.0.0 are in suites and packages NetDid does not use. These changes reach NetDid:
+    - **A did:webvh proof is refused when its `created` or `expires` ends with a newline
+      (`"2026-01-01T00:00:00Z\n"`) or pads the year with leading zeros (`"02026-01-01T00:00:00Z"`).**
+      4.1.0 accepted both when the signature covered them. The signer must issue the proof again.
+      - Controller proof: the entry is invalid. The DID resolves `invalidDidLog`, and Update and
+        Deactivate refuse the log. An earlier version still resolves, but its metadata no longer
+        reflects the invalid entry, so `deactivated` is missing if that entry deactivated the DID. If
+        the earlier version relied on a witness approval filed under the invalid entry, it resolves
+        `witnessValidationFailed`.
+      - Witness proof: it is not an approval, so a version that needs it resolves
+        `witnessValidationFailed`.
+      - NetDid never signed a proof with these forms. It publishes the witness proofs you supply
+        (`WitnessProofs`, `CurrentWitnessContent`) without verifying them, so verify those first.
+      - Pinned by `Issue166DataProofs3Tests`.
+    - `PublicKeyMaterial.FromMultikey` now validates EC and BLS12-381 points. NetDid accepts only
+      Ed25519 keys in `updateKeys` and witness ids, so its results do not change.
     - A `null` in a modeled proof member is refused by DataProofsDotnet too (see Security, "A JSON
       `null` could be added to a did:webvh proof without the key"). NetDid's own check runs first, so
       its errors are the same.
     - Since 2.1.0, the JCS suites refuse to sign a document whose `@context` is `null`, proof options
       that carry `@context` over a document without one, and options whose `@context` belongs to a
-      disposed `JsonDocument`. NetDid signs log entries and witness proofs with none of them.
+      disposed `JsonDocument`. NetDid signs only log entries, with none of them.
     - **Update every DataProofsDotnet package together:** if you reference `DataProofsDotnet.Legacy`,
       `.Jose`, `.Rdfc`, `.Cose` or `.Extensions.DependencyInjection` directly, move it to 3.0.0 as well.
   - **`NetCid` 1.6.0 → 1.7.0**

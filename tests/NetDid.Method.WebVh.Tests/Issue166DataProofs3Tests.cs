@@ -13,8 +13,8 @@ namespace NetDid.Method.WebVh.Tests;
 /// <summary>
 /// Issue #166: DataProofsDotnet.Core 2.1.0 → 3.0.0. Pins what 3.0.0 newly refuses where did:webvh
 /// hands it untrusted proofs. Each timestamp proof is signed by hand over exactly the JSON it
-/// carries, so its signature is valid and only the timestamp rule can refuse it; the canonical
-/// controls prove that. Every refused case was accepted with 2.1.0.
+/// carries. The canonical controls prove the hand signer, and every refused case resolved with
+/// 2.1.0, so its signature is valid and only the timestamp rule refuses it.
 /// </summary>
 public class Issue166DataProofs3Tests
 {
@@ -89,7 +89,8 @@ public class Issue166DataProofs3Tests
         if (accepted)
             await act.Should().NotThrowAsync("the canonical timestamp is the control");
         else
-            await act.Should().ThrowAsync<LogChainValidationException>();
+            await act.Should().ThrowAsync<LogChainValidationException>()
+                .WithMessage("*'created' is not a valid dateTimeStamp*", "the signature is valid");
     }
 
     /// <summary>
